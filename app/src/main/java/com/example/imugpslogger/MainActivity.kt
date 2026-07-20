@@ -1,9 +1,12 @@
 package com.example.imugpslogger
 
+import android.Manifest
+import android.content.pm.PackageManager
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
@@ -11,27 +14,77 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.core.content.ContextCompat
+import com.example.imugpslogger.gps.GPSManager
+import com.example.imugpslogger.sensors.SensorHelper
 import com.example.imugpslogger.ui.theme.IMUGPSDataLoggerTheme
 
 class MainActivity : ComponentActivity() {
+
+    private lateinit var sensorHelper: SensorHelper
+    private lateinit var gpsManager: GPSManager
+
+    private val requestPermissionLauncher =
+        registerForActivityResult(
+            ActivityResultContracts.RequestPermission()
+        ) { isGranted ->
+
+            if (isGranted) {
+                gpsManager.startLocationUpdates()
+            }
+        }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        sensorHelper = SensorHelper(this)
+        gpsManager = GPSManager(this)
+
+        sensorHelper.startListening()
+
+        if (
+            ContextCompat.checkSelfPermission(
+                this,
+                Manifest.permission.ACCESS_FINE_LOCATION
+            ) == PackageManager.PERMISSION_GRANTED
+        ) {
+            gpsManager.startLocationUpdates()
+        } else {
+            requestPermissionLauncher.launch(
+                Manifest.permission.ACCESS_FINE_LOCATION
+            )
+        }
+
         enableEdgeToEdge()
+
         setContent {
             IMUGPSDataLoggerTheme {
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
+                Scaffold(
+                    modifier = Modifier.fillMaxSize()
+                ) { innerPadding ->
+
                     Greeting(
-                        name = "Android",
+                        name = "IMU GPS Logger",
                         modifier = Modifier.padding(innerPadding)
                     )
                 }
             }
         }
     }
+
+    override fun onDestroy() {
+        super.onDestroy()
+
+        sensorHelper.stopListening()
+        gpsManager.stopLocationUpdates()
+    }
 }
 
 @Composable
-fun Greeting(name: String, modifier: Modifier = Modifier) {
+fun Greeting(
+    name: String,
+    modifier: Modifier = Modifier
+) {
     Text(
         text = "Hello $name!",
         modifier = modifier
@@ -42,6 +95,6 @@ fun Greeting(name: String, modifier: Modifier = Modifier) {
 @Composable
 fun GreetingPreview() {
     IMUGPSDataLoggerTheme {
-        Greeting("Android")
+        Greeting("IMU GPS Logger")
     }
 }
