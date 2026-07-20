@@ -18,7 +18,8 @@ import androidx.core.content.ContextCompat
 import com.example.imugpslogger.gps.GPSManager
 import com.example.imugpslogger.sensors.SensorHelper
 import com.example.imugpslogger.ui.theme.IMUGPSDataLoggerTheme
-
+import androidx.compose.foundation.layout.Box
+import com.example.imugpslogger.ui.MainScreen
 class MainActivity : ComponentActivity() {
 
     private lateinit var sensorHelper: SensorHelper
@@ -63,10 +64,12 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize()
                 ) { innerPadding ->
 
-                    Greeting(
-                        name = "IMU GPS Logger",
+                    Box(
                         modifier = Modifier.padding(innerPadding)
-                    )
+                    ) {
+                        MainScreen()
+                    }
+
                 }
             }
         }
