@@ -7,6 +7,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
@@ -15,21 +16,23 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.core.content.ContextCompat
+
 import com.example.imugpslogger.gps.GPSManager
+import com.example.imugpslogger.recording.RecordingManager
 import com.example.imugpslogger.sensors.SensorHelper
-import com.example.imugpslogger.ui.theme.IMUGPSDataLoggerTheme
-import androidx.compose.foundation.layout.Box
 import com.example.imugpslogger.ui.MainScreen
+import com.example.imugpslogger.ui.theme.IMUGPSDataLoggerTheme
+
 class MainActivity : ComponentActivity() {
 
     private lateinit var sensorHelper: SensorHelper
     private lateinit var gpsManager: GPSManager
+    private lateinit var recordingManager: RecordingManager
 
     private val requestPermissionLauncher =
         registerForActivityResult(
             ActivityResultContracts.RequestPermission()
         ) { isGranted ->
-
             if (isGranted) {
                 gpsManager.startLocationUpdates()
             }
@@ -40,6 +43,12 @@ class MainActivity : ComponentActivity() {
 
         sensorHelper = SensorHelper(this)
         gpsManager = GPSManager(this)
+
+        recordingManager = RecordingManager(
+            context = this,
+            sensorHelper = sensorHelper,
+            gpsManager = gpsManager
+        )
 
         sensorHelper.startListening()
 
@@ -67,19 +76,37 @@ class MainActivity : ComponentActivity() {
                     Box(
                         modifier = Modifier.padding(innerPadding)
                     ) {
-                        MainScreen()
-                    }
 
+                        MainScreen(
+                            onStartRecording = {
+                                try {
+                                    recordingManager.start()
+                                } catch (_: IllegalStateException) {
+                                }
+                            },
+
+                            onStopRecording = {
+                                try {
+                                    recordingManager.stop()
+                                } catch (_: IllegalStateException) {
+                                }
+                            }
+                        )
+                    }
                 }
             }
         }
     }
 
     override fun onDestroy() {
-        super.onDestroy()
+
+        recordingManager.release()
 
         sensorHelper.stopListening()
+
         gpsManager.stopLocationUpdates()
+
+        super.onDestroy()
     }
 }
 

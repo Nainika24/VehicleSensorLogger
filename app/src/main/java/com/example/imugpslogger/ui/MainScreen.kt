@@ -5,9 +5,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.ui.Alignment
@@ -17,7 +17,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 @Composable
-fun MainScreen() {
+fun MainScreen(
+    onStartRecording: () -> Unit,
+    onStopRecording: () -> Unit
+) {
 
     Column(
         modifier = Modifier
@@ -36,7 +39,6 @@ fun MainScreen() {
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        // Status
         InfoCard(title = "Status") {
 
             Text("🟢 Not Recording")
@@ -58,7 +60,6 @@ fun MainScreen() {
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // Location
         InfoCard(title = "Location") {
 
             Text("Latitude : 0.000000")
@@ -70,44 +71,35 @@ fun MainScreen() {
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // Accelerometer
         InfoCard(title = "Accelerometer") {
 
             Text("X : 0.0")
-
             Text("Y : 0.0")
-
             Text("Z : 0.0")
         }
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // Gyroscope
         InfoCard(title = "Gyroscope") {
 
             Text("X : 0.0")
-
             Text("Y : 0.0")
-
             Text("Z : 0.0")
         }
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // Magnetometer
         InfoCard(title = "Magnetometer") {
 
             Text("X : 0.0")
-
             Text("Y : 0.0")
-
             Text("Z : 0.0")
         }
 
         Spacer(modifier = Modifier.height(24.dp))
 
         Button(
-            onClick = { },
+            onClick = onStartRecording,
             modifier = Modifier.fillMaxWidth()
         ) {
             Text("START RECORDING")
@@ -116,7 +108,7 @@ fun MainScreen() {
         Spacer(modifier = Modifier.height(12.dp))
 
         OutlinedButton(
-            onClick = { },
+            onClick = onStopRecording,
             modifier = Modifier.fillMaxWidth()
         ) {
             Text("STOP RECORDING")
