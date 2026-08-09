@@ -11,17 +11,20 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.core.content.ContextCompat
-
+import com.example.imugpslogger.data.SensorData
 import com.example.imugpslogger.gps.GPSManager
 import com.example.imugpslogger.recording.RecordingManager
 import com.example.imugpslogger.sensors.SensorHelper
 import com.example.imugpslogger.ui.MainScreen
 import com.example.imugpslogger.ui.theme.IMUGPSDataLoggerTheme
+import kotlinx.coroutines.delay
 
 class MainActivity : ComponentActivity() {
 
@@ -50,8 +53,10 @@ class MainActivity : ComponentActivity() {
             gpsManager = gpsManager
         )
 
+        // Start collecting sensor data
         sensorHelper.startListening()
 
+        // Start collecting GPS data if permission is already granted
         if (
             ContextCompat.checkSelfPermission(
                 this,
@@ -69,6 +74,32 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             IMUGPSDataLoggerTheme {
+
+                // Holds the latest sensor + GPS data
+                var currentSensorData by remember {
+                    mutableStateOf<SensorData?>(null)
+                }
+
+                /*
+                 * Update the UI every 200 milliseconds.
+                 *
+                 * SensorHelper and GPSManager continuously receive
+                 * data in the background. Here we simply read their
+                 * latest values and give them to Compose.
+                 */
+                LaunchedEffect(Unit) {
+                    while (true) {
+
+                        currentSensorData =
+                            sensorHelper.getCurrentSensorData(
+                                latitude = gpsManager.getLatitude(),
+                                longitude = gpsManager.getLongitude()
+                            )
+
+                        delay(200)
+                    }
+                }
+
                 Scaffold(
                     modifier = Modifier.fillMaxSize()
                 ) { innerPadding ->
@@ -78,6 +109,8 @@ class MainActivity : ComponentActivity() {
                     ) {
 
                         MainScreen(
+                            sensorData = currentSensorData,
+
                             onStartRecording = {
                                 try {
                                     recordingManager.start()
@@ -107,24 +140,5 @@ class MainActivity : ComponentActivity() {
         gpsManager.stopLocationUpdates()
 
         super.onDestroy()
-    }
-}
-
-@Composable
-fun Greeting(
-    name: String,
-    modifier: Modifier = Modifier
-) {
-    Text(
-        text = "Hello $name!",
-        modifier = modifier
-    )
-}
-
-@Preview(showBackground = true)
-@Composable
-fun GreetingPreview() {
-    IMUGPSDataLoggerTheme {
-        Greeting("IMU GPS Logger")
     }
 }
