@@ -20,7 +20,8 @@ object CSVHeader {
         "GyroZ",
         "MagnetX",
         "MagnetY",
-        "MagnetZ"
+        "MagnetZ",
+        "Kilometer"
     )
 
     /**

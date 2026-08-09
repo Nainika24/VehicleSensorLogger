@@ -8,7 +8,6 @@ import android.hardware.SensorManager
 import com.example.imugpslogger.data.SensorData
 import com.example.imugpslogger.utils.TimestampUtil
 
-
 class SensorHelper(context: Context) : SensorEventListener {
 
     private val sensorManager =
@@ -90,7 +89,12 @@ class SensorHelper(context: Context) : SensorEventListener {
 
             magnetX = magnetX,
             magnetY = magnetY,
-            magnetZ = magnetZ
+            magnetZ = magnetZ,
+
+            // Default value.
+            // RecordingManager replaces this with the
+            // calculated kilometre value while recording.
+            kilometer = 0
         )
     }
 
@@ -120,7 +124,10 @@ class SensorHelper(context: Context) : SensorEventListener {
         }
     }
 
-    override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {
-
+    override fun onAccuracyChanged(
+        sensor: Sensor?,
+        accuracy: Int
+    ) {
+        // No action required.
     }
 }

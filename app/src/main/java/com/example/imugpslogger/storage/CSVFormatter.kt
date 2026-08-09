@@ -31,7 +31,10 @@ object CSVFormatter {
 
             sensorData.magnetX,
             sensorData.magnetY,
-            sensorData.magnetZ
+            sensorData.magnetZ,
+
+            sensorData.kilometer
+
         ).joinToString(",")
     }
 }

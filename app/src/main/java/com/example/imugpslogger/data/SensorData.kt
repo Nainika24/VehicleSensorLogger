@@ -22,6 +22,8 @@ data class SensorData(
     // Magnetometer
     val magnetX: Float,
     val magnetY: Float,
-    val magnetZ: Float
+    val magnetZ: Float,
 
+    // Kilometer segment
+    val kilometer: Int
 )
