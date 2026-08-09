@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.imugpslogger.data.SensorData
 import kotlinx.coroutines.delay
+import com.example.imugpslogger.recording.RecordingService
 
 @Composable
 fun MainScreen(
@@ -37,7 +38,7 @@ fun MainScreen(
 ) {
 
     var isRecording by remember {
-        mutableStateOf(false)
+        mutableStateOf(RecordingService.isRunning)
     }
 
     var seconds by remember {

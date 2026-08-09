@@ -1,6 +1,7 @@
 package com.example.imugpslogger
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -18,9 +19,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.core.content.ContextCompat
-import com.example.imugpslogger.data.SensorData
 import com.example.imugpslogger.gps.GPSManager
-import com.example.imugpslogger.recording.RecordingManager
+import com.example.imugpslogger.recording.RecordingService
 import com.example.imugpslogger.sensors.SensorHelper
 import com.example.imugpslogger.ui.MainScreen
 import com.example.imugpslogger.ui.theme.IMUGPSDataLoggerTheme
@@ -30,15 +30,30 @@ class MainActivity : ComponentActivity() {
 
     private lateinit var sensorHelper: SensorHelper
     private lateinit var gpsManager: GPSManager
-    private lateinit var recordingManager: RecordingManager
 
-    private val requestPermissionLauncher =
+    /*
+     * Location permission
+     */
+    private val requestLocationPermissionLauncher =
         registerForActivityResult(
             ActivityResultContracts.RequestPermission()
         ) { isGranted ->
+
             if (isGranted) {
                 gpsManager.startLocationUpdates()
             }
+        }
+
+    /*
+     * Notification permission
+     *
+     * Required on Android 13+ for normal notification display.
+     */
+    private val requestNotificationPermissionLauncher =
+        registerForActivityResult(
+            ActivityResultContracts.RequestPermission()
+        ) {
+            // Nothing else required here.
         }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -47,47 +62,71 @@ class MainActivity : ComponentActivity() {
         sensorHelper = SensorHelper(this)
         gpsManager = GPSManager(this)
 
-        recordingManager = RecordingManager(
-            context = this,
-            sensorHelper = sensorHelper,
-            gpsManager = gpsManager
-        )
-
-        // Start collecting sensor data
+        /*
+         * Start sensor collection for the live UI.
+         */
         sensorHelper.startListening()
 
-        // Start collecting GPS data if permission is already granted
+        /*
+         * Start GPS if permission is already granted.
+         */
         if (
             ContextCompat.checkSelfPermission(
                 this,
                 Manifest.permission.ACCESS_FINE_LOCATION
             ) == PackageManager.PERMISSION_GRANTED
         ) {
+
             gpsManager.startLocationUpdates()
+
         } else {
-            requestPermissionLauncher.launch(
+
+            requestLocationPermissionLauncher.launch(
                 Manifest.permission.ACCESS_FINE_LOCATION
             )
+        }
+
+        /*
+         * Request notification permission on Android 13+.
+         */
+        if (
+            android.os.Build.VERSION.SDK_INT >=
+            android.os.Build.VERSION_CODES.TIRAMISU
+        ) {
+
+            if (
+                ContextCompat.checkSelfPermission(
+                    this,
+                    Manifest.permission.POST_NOTIFICATIONS
+                ) != PackageManager.PERMISSION_GRANTED
+            ) {
+
+                requestNotificationPermissionLauncher.launch(
+                    Manifest.permission.POST_NOTIFICATIONS
+                )
+            }
         }
 
         enableEdgeToEdge()
 
         setContent {
+
             IMUGPSDataLoggerTheme {
 
-                // Holds the latest sensor + GPS data
+                /*
+                 * Latest sensor + GPS data shown on screen.
+                 */
                 var currentSensorData by remember {
-                    mutableStateOf<SensorData?>(null)
+                    mutableStateOf(
+                        null as com.example.imugpslogger.data.SensorData?
+                    )
                 }
 
                 /*
-                 * Update the UI every 200 milliseconds.
-                 *
-                 * SensorHelper and GPSManager continuously receive
-                 * data in the background. Here we simply read their
-                 * latest values and give them to Compose.
+                 * Update live UI every 200 ms.
                  */
                 LaunchedEffect(Unit) {
+
                     while (true) {
 
                         currentSensorData =
@@ -109,20 +148,17 @@ class MainActivity : ComponentActivity() {
                     ) {
 
                         MainScreen(
+
                             sensorData = currentSensorData,
 
                             onStartRecording = {
-                                try {
-                                    recordingManager.start()
-                                } catch (_: IllegalStateException) {
-                                }
+
+                                startRecordingService()
                             },
 
                             onStopRecording = {
-                                try {
-                                    recordingManager.stop()
-                                } catch (_: IllegalStateException) {
-                                }
+
+                                stopRecordingService()
                             }
                         )
                     }
@@ -131,12 +167,51 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /*
+     * Starts the background recording service.
+     */
+    private fun startRecordingService() {
+
+        val intent = Intent(
+            this,
+            RecordingService::class.java
+        ).apply {
+            action = RecordingService.ACTION_START
+        }
+
+        ContextCompat.startForegroundService(
+            this,
+            intent
+        )
+    }
+
+    /*
+     * Stops the background recording service.
+     */
+    private fun stopRecordingService() {
+
+        val intent = Intent(
+            this,
+            RecordingService::class.java
+        ).apply {
+            action = RecordingService.ACTION_STOP
+        }
+
+        startService(intent)
+    }
+
     override fun onDestroy() {
 
-        recordingManager.release()
+        /*
+         * IMPORTANT:
+         *
+         * We DO NOT stop the RecordingService here.
+         *
+         * This allows recording to continue even when
+         * MainActivity is destroyed.
+         */
 
         sensorHelper.stopListening()
-
         gpsManager.stopLocationUpdates()
 
         super.onDestroy()
