@@ -1,20 +1,17 @@
 package com.example.imugpslogger.ui
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
 
 @Composable
 fun MainScreen(
@@ -22,12 +19,29 @@ fun MainScreen(
     onStopRecording: () -> Unit
 ) {
 
+    var isRecording by remember { mutableStateOf(false) }
+    var seconds by remember { mutableIntStateOf(0) }
+
+    LaunchedEffect(isRecording) {
+        if (isRecording) {
+            while (isRecording) {
+                delay(1000)
+                seconds++
+            }
+        }
+    }
+
+    val hours = seconds / 3600
+    val minutes = (seconds % 3600) / 60
+    val secs = seconds % 60
+
+    val timerText = String.format("%02d:%02d:%02d", hours, minutes, secs)
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(16.dp),
-
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
 
@@ -41,7 +55,12 @@ fun MainScreen(
 
         InfoCard(title = "Status") {
 
-            Text("🟢 Not Recording")
+            Text(
+                text = if (isRecording)
+                    "🔴 Recording"
+                else
+                    "🟢 Not Recording"
+            )
 
             Spacer(modifier = Modifier.height(16.dp))
 
@@ -53,7 +72,7 @@ fun MainScreen(
             Spacer(modifier = Modifier.height(8.dp))
 
             Text(
-                text = "00:00:00",
+                text = timerText,
                 fontSize = 22.sp
             )
         }
@@ -61,18 +80,14 @@ fun MainScreen(
         Spacer(modifier = Modifier.height(16.dp))
 
         InfoCard(title = "Location") {
-
             Text("Latitude : 0.000000")
-
             Spacer(modifier = Modifier.height(4.dp))
-
             Text("Longitude : 0.000000")
         }
 
         Spacer(modifier = Modifier.height(16.dp))
 
         InfoCard(title = "Accelerometer") {
-
             Text("X : 0.0")
             Text("Y : 0.0")
             Text("Z : 0.0")
@@ -81,7 +96,6 @@ fun MainScreen(
         Spacer(modifier = Modifier.height(16.dp))
 
         InfoCard(title = "Gyroscope") {
-
             Text("X : 0.0")
             Text("Y : 0.0")
             Text("Z : 0.0")
@@ -90,7 +104,6 @@ fun MainScreen(
         Spacer(modifier = Modifier.height(16.dp))
 
         InfoCard(title = "Magnetometer") {
-
             Text("X : 0.0")
             Text("Y : 0.0")
             Text("Z : 0.0")
@@ -99,7 +112,10 @@ fun MainScreen(
         Spacer(modifier = Modifier.height(24.dp))
 
         Button(
-            onClick = onStartRecording,
+            onClick = {
+                onStartRecording()
+                isRecording = true
+            },
             modifier = Modifier.fillMaxWidth()
         ) {
             Text("START RECORDING")
@@ -108,7 +124,11 @@ fun MainScreen(
         Spacer(modifier = Modifier.height(12.dp))
 
         OutlinedButton(
-            onClick = onStopRecording,
+            onClick = {
+                onStopRecording()
+                isRecording = false
+                seconds = 0
+            },
             modifier = Modifier.fillMaxWidth()
         ) {
             Text("STOP RECORDING")
@@ -123,15 +143,12 @@ fun InfoCard(
     title: String,
     content: @Composable ColumnScope.() -> Unit
 ) {
-
     Card(
         modifier = Modifier.fillMaxWidth()
     ) {
-
         Column(
             modifier = Modifier.padding(16.dp)
         ) {
-
             Text(
                 text = title,
                 fontWeight = FontWeight.Bold,
