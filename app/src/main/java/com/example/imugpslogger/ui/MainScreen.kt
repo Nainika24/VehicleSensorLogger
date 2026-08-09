@@ -27,14 +27,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.imugpslogger.data.SensorData
-import kotlinx.coroutines.delay
 import com.example.imugpslogger.recording.RecordingService
+import kotlinx.coroutines.delay
+import java.util.Locale
 
 @Composable
 fun MainScreen(
     sensorData: SensorData?,
     onStartRecording: () -> Unit,
-    onStopRecording: () -> Unit
+    onStopRecording: () -> Unit,
+    onOpenRecordedFiles: () -> Unit
 ) {
 
     var isRecording by remember {
@@ -45,11 +47,30 @@ fun MainScreen(
         mutableIntStateOf(0)
     }
 
-    // Recording timer
+    /*
+     * Keep the UI state synchronized with the foreground service.
+     */
+    LaunchedEffect(Unit) {
+
+        while (true) {
+
+            isRecording = RecordingService.isRunning
+
+            delay(500)
+        }
+    }
+
+    /*
+     * Recording timer.
+     */
     LaunchedEffect(isRecording) {
+
         if (isRecording) {
-            while (isRecording) {
+
+            while (RecordingService.isRunning) {
+
                 delay(1000)
+
                 seconds++
             }
         }
@@ -60,6 +81,7 @@ fun MainScreen(
     val secs = seconds % 60
 
     val timerText = String.format(
+        Locale.getDefault(),
         "%02d:%02d:%02d",
         hours,
         minutes,
@@ -69,38 +91,45 @@ fun MainScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(
+                rememberScrollState()
+            )
             .padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
 
-        // Title
         Text(
             text = "IMU GPS Logger",
             style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.Bold
         )
 
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(
+            modifier = Modifier.height(24.dp)
+        )
 
-        // STATUS
         InfoCard(title = "Status") {
 
             Text(
-                text = if (isRecording)
+                text = if (isRecording) {
                     "🔴 Recording"
-                else
+                } else {
                     "🟢 Not Recording"
+                }
             )
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(
+                modifier = Modifier.height(16.dp)
+            )
 
             Text(
                 text = "Recording Time",
                 fontWeight = FontWeight.Bold
             )
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(
+                modifier = Modifier.height(8.dp)
+            )
 
             Text(
                 text = timerText,
@@ -108,35 +137,42 @@ fun MainScreen(
             )
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(
+            modifier = Modifier.height(16.dp)
+        )
 
-        // LOCATION
         InfoCard(title = "Location") {
 
             Text(
                 text = String.format(
+                    Locale.getDefault(),
                     "Latitude : %.6f",
                     sensorData?.latitude ?: 0.0
                 )
             )
 
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(
+                modifier = Modifier.height(4.dp)
+            )
 
             Text(
                 text = String.format(
+                    Locale.getDefault(),
                     "Longitude : %.6f",
                     sensorData?.longitude ?: 0.0
                 )
             )
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(
+            modifier = Modifier.height(16.dp)
+        )
 
-        // ACCELEROMETER
         InfoCard(title = "Accelerometer") {
 
             Text(
                 text = String.format(
+                    Locale.getDefault(),
                     "X : %.3f",
                     sensorData?.accelX ?: 0f
                 )
@@ -144,6 +180,7 @@ fun MainScreen(
 
             Text(
                 text = String.format(
+                    Locale.getDefault(),
                     "Y : %.3f",
                     sensorData?.accelY ?: 0f
                 )
@@ -151,19 +188,22 @@ fun MainScreen(
 
             Text(
                 text = String.format(
+                    Locale.getDefault(),
                     "Z : %.3f",
                     sensorData?.accelZ ?: 0f
                 )
             )
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(
+            modifier = Modifier.height(16.dp)
+        )
 
-        // GYROSCOPE
         InfoCard(title = "Gyroscope") {
 
             Text(
                 text = String.format(
+                    Locale.getDefault(),
                     "X : %.3f",
                     sensorData?.gyroX ?: 0f
                 )
@@ -171,6 +211,7 @@ fun MainScreen(
 
             Text(
                 text = String.format(
+                    Locale.getDefault(),
                     "Y : %.3f",
                     sensorData?.gyroY ?: 0f
                 )
@@ -178,19 +219,22 @@ fun MainScreen(
 
             Text(
                 text = String.format(
+                    Locale.getDefault(),
                     "Z : %.3f",
                     sensorData?.gyroZ ?: 0f
                 )
             )
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(
+            modifier = Modifier.height(16.dp)
+        )
 
-        // MAGNETOMETER
         InfoCard(title = "Magnetometer") {
 
             Text(
                 text = String.format(
+                    Locale.getDefault(),
                     "X : %.3f",
                     sensorData?.magnetX ?: 0f
                 )
@@ -198,6 +242,7 @@ fun MainScreen(
 
             Text(
                 text = String.format(
+                    Locale.getDefault(),
                     "Y : %.3f",
                     sensorData?.magnetY ?: 0f
                 )
@@ -205,42 +250,57 @@ fun MainScreen(
 
             Text(
                 text = String.format(
+                    Locale.getDefault(),
                     "Z : %.3f",
                     sensorData?.magnetZ ?: 0f
                 )
             )
         }
 
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(
+            modifier = Modifier.height(24.dp)
+        )
 
-        // START RECORDING
-        Button(
-            onClick = {
-                onStartRecording()
-                isRecording = true
-            },
-            modifier = Modifier.fillMaxWidth(),
-            enabled = !isRecording
-        ) {
-            Text("START RECORDING")
+        if (!isRecording) {
+
+            Button(
+                onClick = {
+                    onStartRecording()
+                    isRecording = true
+                    seconds = 0
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("START RECORDING")
+            }
+
+        } else {
+
+            OutlinedButton(
+                onClick = {
+                    onStopRecording()
+                    isRecording = false
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("STOP RECORDING")
+            }
         }
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(
+            modifier = Modifier.height(12.dp)
+        )
 
-        // STOP RECORDING
         OutlinedButton(
-            onClick = {
-                onStopRecording()
-                isRecording = false
-                seconds = 0
-            },
-            modifier = Modifier.fillMaxWidth(),
-            enabled = isRecording
+            onClick = onOpenRecordedFiles,
+            modifier = Modifier.fillMaxWidth()
         ) {
-            Text("STOP RECORDING")
+            Text("RECORDED FILES")
         }
 
-        Spacer(modifier = Modifier.height(20.dp))
+        Spacer(
+            modifier = Modifier.height(20.dp)
+        )
     }
 }
 
@@ -249,9 +309,11 @@ fun InfoCard(
     title: String,
     content: @Composable ColumnScope.() -> Unit
 ) {
+
     Card(
         modifier = Modifier.fillMaxWidth()
     ) {
+
         Column(
             modifier = Modifier.padding(16.dp)
         ) {
@@ -262,7 +324,9 @@ fun InfoCard(
                 fontSize = 18.sp
             )
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(
+                modifier = Modifier.height(8.dp)
+            )
 
             content()
         }
