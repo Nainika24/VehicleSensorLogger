@@ -1,5 +1,9 @@
 package com.example.imugpslogger.ui
 
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -11,10 +15,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -32,8 +39,7 @@ import java.util.Locale
 
 @Composable
 fun RecordedFilesScreen(
-    onBack: () -> Unit,
-    onFileClick: (CsvFile) -> Unit = {}
+    onBack: () -> Unit
 ) {
 
     val context = LocalContext.current
@@ -44,6 +50,10 @@ fun RecordedFilesScreen(
 
     var files by remember {
         mutableStateOf<List<CsvFile>>(emptyList())
+    }
+
+    var selectedFile by remember {
+        mutableStateOf<CsvFile?>(null)
     }
 
     fun loadFiles() {
@@ -102,7 +112,8 @@ fun RecordedFilesScreen(
 
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                verticalArrangement =
+                    Arrangement.spacedBy(8.dp)
             ) {
 
                 items(files) { file ->
@@ -111,7 +122,7 @@ fun RecordedFilesScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable {
-                                onFileClick(file)
+                                selectedFile = file
                             }
                     ) {
 
@@ -125,16 +136,26 @@ fun RecordedFilesScreen(
 
                                 Text(
                                     text = file.name,
-                                    style = MaterialTheme.typography.titleMedium
+                                    style =
+                                        MaterialTheme
+                                            .typography
+                                            .titleMedium
                                 )
 
                                 Spacer(
-                                    modifier = Modifier.height(4.dp)
+                                    modifier =
+                                        Modifier.height(4.dp)
                                 )
 
                                 Text(
-                                    text = formatDate(file.dateModified),
-                                    style = MaterialTheme.typography.bodyMedium
+                                    text =
+                                        formatDate(
+                                            file.dateModified
+                                        ),
+                                    style =
+                                        MaterialTheme
+                                            .typography
+                                            .bodyMedium
                                 )
                             }
                         }
@@ -143,13 +164,142 @@ fun RecordedFilesScreen(
             }
         }
     }
+
+    /*
+     * File action dialog.
+     */
+    selectedFile?.let { file ->
+
+        AlertDialog(
+
+            onDismissRequest = {
+                selectedFile = null
+            },
+
+            title = {
+                Text("CSV File")
+            },
+
+            text = {
+                Text(file.name)
+            },
+
+            confirmButton = {
+
+                TextButton(
+                    onClick = {
+
+                        openCsvFile(
+                            context = context,
+                            file = file
+                        )
+
+                        selectedFile = null
+                    }
+                ) {
+                    Text("OPEN")
+                }
+            },
+
+            dismissButton = {
+
+                Row {
+
+                    TextButton(
+                        onClick = {
+
+                            shareCsvFile(
+                                context = context,
+                                file = file
+                            )
+
+                            selectedFile = null
+                        }
+                    ) {
+                        Text("SHARE")
+                    }
+
+                    TextButton(
+                        onClick = {
+                            selectedFile = null
+                        }
+                    ) {
+                        Text("CANCEL")
+                    }
+                }
+            }
+        )
+    }
+}
+
+private fun openCsvFile(
+    context: Context,
+    file: CsvFile
+) {
+
+    val intent = Intent(
+        Intent.ACTION_VIEW
+    ).apply {
+
+        setDataAndType(
+            file.uri,
+            "text/csv"
+        )
+
+        addFlags(
+            Intent.FLAG_GRANT_READ_URI_PERMISSION
+        )
+    }
+
+    try {
+
+        context.startActivity(intent)
+
+    } catch (_: ActivityNotFoundException) {
+
+        Toast.makeText(
+            context,
+            "No app available to open CSV files.",
+            Toast.LENGTH_LONG
+        ).show()
+    }
+}
+
+private fun shareCsvFile(
+    context: Context,
+    file: CsvFile
+) {
+
+    val intent = Intent(
+        Intent.ACTION_SEND
+    ).apply {
+
+        type = "text/csv"
+
+        putExtra(
+            Intent.EXTRA_STREAM,
+            file.uri
+        )
+
+        addFlags(
+            Intent.FLAG_GRANT_READ_URI_PERMISSION
+        )
+    }
+
+    val chooser = Intent.createChooser(
+        intent,
+        "Share CSV file"
+    )
+
+    context.startActivity(chooser)
 }
 
 private fun formatDate(
     timestampSeconds: Long
 ): String {
 
-    val date = Date(timestampSeconds * 1000)
+    val date =
+        Date(timestampSeconds * 1000)
 
     return SimpleDateFormat(
         "dd MMM yyyy, HH:mm",
