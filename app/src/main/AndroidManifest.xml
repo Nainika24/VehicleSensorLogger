@@ -6,9 +6,18 @@
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 
+    <!-- Camera permission -->
+    <uses-permission android:name="android.permission.CAMERA" />
+
+    <!-- Camera hardware -->
+    <uses-feature
+        android:name="android.hardware.camera"
+        android:required="false" />
+
     <!-- Foreground service permissions -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CAMERA" />
 
     <!-- Notification permission -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
@@ -37,13 +46,22 @@
             </intent-filter>
 
         </activity>
-
+        <activity
+            android:name=".CameraActivity"
+            android:exported="false" />
         <!-- Background recording service -->
         <service
             android:name=".recording.RecordingService"
             android:enabled="true"
             android:exported="false"
             android:foregroundServiceType="location" />
+
+        <!-- Camera recording service -->
+        <service
+            android:name=".recording.CameraRecordingService"
+            android:enabled="true"
+            android:exported="false"
+            android:foregroundServiceType="camera" />
 
     </application>
 

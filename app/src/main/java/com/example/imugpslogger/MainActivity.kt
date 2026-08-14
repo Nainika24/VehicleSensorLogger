@@ -20,6 +20,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.core.content.ContextCompat
 import com.example.imugpslogger.gps.GPSManager
+import com.example.imugpslogger.recording.CameraRecordingService
 import com.example.imugpslogger.recording.RecordingService
 import com.example.imugpslogger.sensors.SensorHelper
 import com.example.imugpslogger.ui.MainScreen
@@ -32,6 +33,9 @@ class MainActivity : ComponentActivity() {
     private lateinit var sensorHelper: SensorHelper
     private lateinit var gpsManager: GPSManager
 
+    /*
+     * Location permission.
+     */
     private val requestLocationPermissionLauncher =
         registerForActivityResult(
             ActivityResultContracts.RequestPermission()
@@ -42,11 +46,30 @@ class MainActivity : ComponentActivity() {
             }
         }
 
+    /*
+     * Notification permission.
+     */
     private val requestNotificationPermissionLauncher =
         registerForActivityResult(
             ActivityResultContracts.RequestPermission()
         ) {
             // Nothing else required here.
+        }
+
+    /*
+     * Camera permission.
+     *
+     * This is requested only when the user chooses
+     * YES, CAMERA.
+     */
+    private val requestCameraPermissionLauncher =
+        registerForActivityResult(
+            ActivityResultContracts.RequestPermission()
+        ) { isGranted ->
+
+            if (isGranted) {
+                startRecordingWithCamera()
+            }
         }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -55,21 +78,33 @@ class MainActivity : ComponentActivity() {
         sensorHelper = SensorHelper(this)
         gpsManager = GPSManager(this)
 
+        /*
+         * Start sensors.
+         */
         sensorHelper.startListening()
 
+        /*
+         * Location permission.
+         */
         if (
             ContextCompat.checkSelfPermission(
                 this,
                 Manifest.permission.ACCESS_FINE_LOCATION
             ) == PackageManager.PERMISSION_GRANTED
         ) {
+
             gpsManager.startLocationUpdates()
+
         } else {
+
             requestLocationPermissionLauncher.launch(
                 Manifest.permission.ACCESS_FINE_LOCATION
             )
         }
 
+        /*
+         * Notification permission.
+         */
         if (
             android.os.Build.VERSION.SDK_INT >=
             android.os.Build.VERSION_CODES.TIRAMISU
@@ -81,6 +116,7 @@ class MainActivity : ComponentActivity() {
                     Manifest.permission.POST_NOTIFICATIONS
                 ) != PackageManager.PERMISSION_GRANTED
             ) {
+
                 requestNotificationPermissionLauncher.launch(
                     Manifest.permission.POST_NOTIFICATIONS
                 )
@@ -103,6 +139,10 @@ class MainActivity : ComponentActivity() {
                     )
                 }
 
+                /*
+                 * Continuously update live GPS
+                 * and sensor values.
+                 */
                 LaunchedEffect(Unit) {
 
                     while (true) {
@@ -144,14 +184,30 @@ class MainActivity : ComponentActivity() {
                                 sensorData =
                                     currentSensorData,
 
+                                /*
+                                 * SENSOR ONLY
+                                 */
                                 onStartRecording = {
-                                    startRecordingService()
+                                    startSensorRecording()
                                 },
 
+                                /*
+                                 * SENSOR + CAMERA
+                                 */
+                                onStartRecordingWithCamera = {
+                                    requestCameraRecording()
+                                },
+
+                                /*
+                                 * STOP EVERYTHING
+                                 */
                                 onStopRecording = {
-                                    stopRecordingService()
+                                    stopAllRecording()
                                 },
 
+                                /*
+                                 * RECORDED FILES
+                                 */
                                 onOpenRecordedFiles = {
                                     showRecordedFiles = true
                                 }
@@ -163,13 +219,18 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun startRecordingService() {
+    /*
+     * Start GPS + IMU only.
+     */
+    private fun startSensorRecording() {
 
         val intent = Intent(
             this,
             RecordingService::class.java
         ).apply {
-            action = RecordingService.ACTION_START
+
+            action =
+                RecordingService.ACTION_START
         }
 
         ContextCompat.startForegroundService(
@@ -178,24 +239,114 @@ class MainActivity : ComponentActivity() {
         )
     }
 
-    private fun stopRecordingService() {
+    /*
+     * User selected YES, CAMERA.
+     *
+     * First check camera permission.
+     */
+    private fun requestCameraRecording() {
 
-        val intent = Intent(
+        if (
+            ContextCompat.checkSelfPermission(
+                this,
+                Manifest.permission.CAMERA
+            ) == PackageManager.PERMISSION_GRANTED
+        ) {
+
+            startRecordingWithCamera()
+
+        } else {
+
+            requestCameraPermissionLauncher.launch(
+                Manifest.permission.CAMERA
+            )
+        }
+    }
+
+    /*
+     * Start GPS + IMU and camera together.
+     */
+    private fun startRecordingWithCamera() {
+
+        /*
+         * Start GPS + IMU CSV service.
+         */
+        val sensorIntent = Intent(
             this,
             RecordingService::class.java
         ).apply {
-            action = RecordingService.ACTION_STOP
+
+            action =
+                RecordingService.ACTION_START
         }
 
-        startService(intent)
+        ContextCompat.startForegroundService(
+            this,
+            sensorIntent
+        )
+
+        /*
+         * Start camera foreground service.
+         *
+         * CameraRecordingService automatically
+         * starts video recording.
+         */
+        val cameraIntent = Intent(
+            this,
+            CameraRecordingService::class.java
+        ).apply {
+
+            action =
+                CameraRecordingService.ACTION_START
+        }
+
+        ContextCompat.startForegroundService(
+            this,
+            cameraIntent
+        )
+    }
+
+    /*
+     * Stop BOTH GPS/IMU and camera.
+     */
+    private fun stopAllRecording() {
+
+        /*
+         * Stop GPS + IMU.
+         */
+        val sensorIntent = Intent(
+            this,
+            RecordingService::class.java
+        ).apply {
+
+            action =
+                RecordingService.ACTION_STOP
+        }
+
+        startService(sensorIntent)
+
+        /*
+         * Stop camera.
+         */
+        val cameraIntent = Intent(
+            this,
+            CameraRecordingService::class.java
+        ).apply {
+
+            action =
+                CameraRecordingService.ACTION_STOP
+        }
+
+        startService(cameraIntent)
     }
 
     override fun onDestroy() {
 
         /*
-         * Do NOT stop RecordingService here.
+         * Do NOT stop the recording services here.
          *
-         * This allows recording to continue in the background.
+         * Both services are designed to continue
+         * when MainActivity is destroyed/minimized.
          */
         sensorHelper.stopListening()
         gpsManager.stopLocationUpdates()

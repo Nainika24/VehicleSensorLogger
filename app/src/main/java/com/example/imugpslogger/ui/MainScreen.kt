@@ -9,11 +9,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -35,6 +37,7 @@ import java.util.Locale
 fun MainScreen(
     sensorData: SensorData?,
     onStartRecording: () -> Unit,
+    onStartRecordingWithCamera: () -> Unit,
     onStopRecording: () -> Unit,
     onOpenRecordedFiles: () -> Unit
 ) {
@@ -47,8 +50,12 @@ fun MainScreen(
         mutableIntStateOf(0)
     }
 
+    var showCameraDialog by remember {
+        mutableStateOf(false)
+    }
+
     /*
-     * Keep the UI state synchronized with the foreground service.
+     * Keep UI synchronized with the foreground service.
      */
     LaunchedEffect(Unit) {
 
@@ -87,6 +94,70 @@ fun MainScreen(
         minutes,
         secs
     )
+
+    /*
+     * Camera recording choice dialog.
+     */
+    if (showCameraDialog) {
+
+        AlertDialog(
+            onDismissRequest = {
+                showCameraDialog = false
+            },
+
+            title = {
+                Text("Record Camera?")
+            },
+
+            text = {
+                Text(
+                    "Do you want to record camera video " +
+                            "along with the GPS and IMU data?"
+                )
+            },
+
+            confirmButton = {
+
+                Button(
+                    onClick = {
+
+                        showCameraDialog = false
+
+                        /*
+                         * Start GPS + IMU and camera
+                         * as one recording session.
+                         */
+                        onStartRecordingWithCamera()
+
+                        isRecording = true
+                        seconds = 0
+                    }
+                ) {
+                    Text("YES, CAMERA")
+                }
+            },
+
+            dismissButton = {
+
+                TextButton(
+                    onClick = {
+
+                        showCameraDialog = false
+
+                        /*
+                         * GPS + IMU only.
+                         */
+                        onStartRecording()
+
+                        isRecording = true
+                        seconds = 0
+                    }
+                ) {
+                    Text("NO, SENSOR ONLY")
+                }
+            }
+        )
+    }
 
     Column(
         modifier = Modifier
@@ -261,13 +332,19 @@ fun MainScreen(
             modifier = Modifier.height(24.dp)
         )
 
+        /*
+         * Start recording.
+         */
         if (!isRecording) {
 
             Button(
                 onClick = {
-                    onStartRecording()
-                    isRecording = true
-                    seconds = 0
+
+                    /*
+                     * Ask whether camera should
+                     * be included.
+                     */
+                    showCameraDialog = true
                 },
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -278,7 +355,12 @@ fun MainScreen(
 
             OutlinedButton(
                 onClick = {
+
+                    /*
+                     * Stop the entire recording session.
+                     */
                     onStopRecording()
+
                     isRecording = false
                 },
                 modifier = Modifier.fillMaxWidth()
@@ -291,6 +373,9 @@ fun MainScreen(
             modifier = Modifier.height(12.dp)
         )
 
+        /*
+         * Open recorded CSV files.
+         */
         OutlinedButton(
             onClick = onOpenRecordedFiles,
             modifier = Modifier.fillMaxWidth()
